@@ -23,6 +23,7 @@ import {
   Sun,
   Moon,
   Trophy,
+  Zap,
 } from 'lucide-react';
 import { CheckpointTaskModal } from '../components/CheckpointTaskModal';
 import { LeafletPlayMap } from '../components/LeafletPlayMap';
@@ -89,12 +90,14 @@ export function PlayPage() {
   const [completedBannerRun, setCompletedBannerRun] =
     useState<OrienteeringRun | null>(null);
 
-  // 螢幕常亮（Wake Lock）與每 60 秒 GPS 軌跡點記錄
+  // 螢幕常亮（Wake Lock）、自動打卡（預設關閉）與每 60 秒 GPS 軌跡點記錄
   const [keepScreenOn, setKeepScreenOn] = useState(true);
+  const [autoCheckin, setAutoCheckin] = useState(false);
   const wakeLockRef = useRef(new ScreenWakeLockManager());
   const userPosRef = useRef<GeoPosition | null>(null);
   userPosRef.current = userPos;
   const routePointsRef = useRef<RoutePoint[]>([]);
+  const autoCheckingRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     if (!mapId) return;
@@ -306,9 +309,28 @@ export function PlayPage() {
   );
 
   // 進入起點或下一個可打卡點範圍時播放提示音（每點僅在剛進入時播放一次）
+  // 同時在 GPS 更新時檢查是否已滿 60 秒並記錄軌跡點（不依賴休眠時會暫停的 setInterval）
   const enteredZonesRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     if (!map || !userPos) return;
+
+    if (activeRun) {
+      const now = Date.now();
+      const lastPt = routePointsRef.current[routePointsRef.current.length - 1];
+      if (!lastPt || now - lastPt.t >= 60000) {
+        const pt: RoutePoint = { lat: userPos.lat, lng: userPos.lng, t: now };
+        routePointsRef.current = [...routePointsRef.current, pt];
+        try {
+          localStorage.setItem(
+            `orienteering_route_${activeRun.id}`,
+            JSON.stringify(routePointsRef.current)
+          );
+        } catch {
+          // ignore
+        }
+      }
+    }
+
     if (!activeRun && !completedBannerRun) {
       if (canStartAtStartPoint && !enteredZonesRef.current.has('__start__')) {
         enteredZonesRef.current.add('__start__');
@@ -333,10 +355,27 @@ export function PlayPage() {
           enteredZonesRef.current.add(cp.id);
           playEnterZone();
           vibrateAlert();
-          notifyCheckpointReached(
-            lang === 'zh' ? '已抵達打卡點！' : 'Checkpoint Reached!',
-            pickText(cp.name)
-          );
+
+          const canAutoComplete =
+            autoCheckin && !cp.hasQuiz && !cp.hasPhoto;
+
+          if (canAutoComplete && !autoCheckingRef.current.has(cp.id)) {
+            autoCheckingRef.current.add(cp.id);
+            notifyCheckpointReached(
+              lang === 'zh' ? '✅ 已進入並自動打卡！' : '✅ Auto Checked In!',
+              pickText(cp.name)
+            );
+            setTimeout(() => {
+              handleCompleteCheckpoint(cp).catch(() => {
+                autoCheckingRef.current.delete(cp.id);
+              });
+            }, 500);
+          } else {
+            notifyCheckpointReached(
+              lang === 'zh' ? '已抵達打卡點！' : 'Checkpoint Reached!',
+              pickText(cp.name)
+            );
+          }
         } else if (!inZone) {
           enteredZonesRef.current.delete(cp.id);
         }
@@ -350,6 +389,7 @@ export function PlayPage() {
     canStartAtStartPoint,
     completedIds,
     nextSequentialIndex,
+    autoCheckin,
   ]);
 
   const handleStartChallenge = async () => {
@@ -362,6 +402,7 @@ export function PlayPage() {
 
     playStartWhistle();
     enteredZonesRef.current.clear();
+    autoCheckingRef.current.clear();
 
     const initialRoute: RoutePoint[] = userPos
       ? [{ lat: userPos.lat, lng: userPos.lng, t: Date.now() }]
@@ -630,6 +671,35 @@ export function PlayPage() {
                   {formatDuration(elapsedMs)}
                 </span>
               </div>
+              <button
+                type="button"
+                onClick={() => setAutoCheckin((v) => !v)}
+                title={
+                  lang === 'zh'
+                    ? '開啟後，經過純打卡點時將自動完成打卡（含題目或必拍站點仍需手動操作）'
+                    : 'Auto check-in when entering check-in-only checkpoints'
+                }
+                className={`flex items-center gap-1 rounded-xl border px-2.5 py-2 text-xs font-semibold transition ${
+                  autoCheckin
+                    ? 'border-emerald-400 bg-emerald-50 text-emerald-800'
+                    : 'border-slate-200 bg-white text-slate-500'
+                }`}
+              >
+                <Zap
+                  className={`h-3.5 w-3.5 ${
+                    autoCheckin ? 'text-emerald-600' : 'text-slate-400'
+                  }`}
+                />
+                <span>
+                  {autoCheckin
+                    ? lang === 'zh'
+                      ? '自動打卡：開'
+                      : 'Auto: ON'
+                    : lang === 'zh'
+                      ? '自動打卡：關'
+                      : 'Auto: OFF'}
+                </span>
+              </button>
               {wakeLockRef.current.isSupported && (
                 <button
                   type="button"

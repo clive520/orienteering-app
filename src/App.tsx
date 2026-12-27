@@ -1,3 +1,4 @@
+import { AndroidPermissionGuideModal } from './components/AndroidPermissionGuideModal';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { InAppBrowserGuard } from './components/InAppBrowserGuard';
 import { Navbar } from './components/Navbar';
@@ -15,6 +16,7 @@ export function App() {
     <AppProvider>
       <BrowserRouter>
         <div className="min-h-screen bg-slate-50 text-slate-900">
+          <AndroidPermissionGuideModal />
           <InAppBrowserGuard />
           <Navbar />
           <Routes>
