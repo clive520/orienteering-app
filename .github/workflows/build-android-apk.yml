@@ -72,6 +72,10 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
+          echo "--- Verify generated default_web_client_id ---"
+          cat app/build/generated/res/google-services/debug/values/values.xml || true
+          echo "--- Verify APK signing certificate ---"
+          keytool -printcert -jarfile app/build/outputs/apk/debug/app-debug.apk | grep -E "SHA1:|SHA256:" || true
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
