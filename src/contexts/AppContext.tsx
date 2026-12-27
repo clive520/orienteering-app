@@ -77,7 +77,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       throw new Error('Firebase 尚未設定完成');
     }
     if (Capacitor.isNativePlatform()) {
-      const result = await FirebaseAuthentication.signInWithGoogle();
+      const result = await FirebaseAuthentication.signInWithGoogle({
+        useCredentialManager: false,
+      });
       const idToken = result.credential?.idToken;
       if (!idToken) {
         throw new Error('無法取得 Google 登入憑證');

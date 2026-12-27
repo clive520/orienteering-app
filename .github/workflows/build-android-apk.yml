@@ -56,8 +56,16 @@ jobs:
             echo "${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}" | base64 -d > ~/.android/debug.keystore
           else
             keytool -genkey -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            echo "KEYSTORE_GENERATED=true" >> "$GITHUB_ENV"
           fi
           keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android | grep -E "SHA1:|SHA256:"
+
+      - name: Upload debug keystore (when generated)
+        if: ${{ env.KEYSTORE_GENERATED == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-keystore
+          path: ~/.android/debug.keystore
 
       - name: Build Android Debug APK
         working-directory: android
