@@ -14,6 +14,22 @@
       },
       "oauth_client": [
         {
+          "client_id": "404784773736-g063bo5teh2a3t2elh71fe0vut16p1qq.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.clive.orienteering",
+            "certificate_hash": "a9546cfeeb469842744377fba0a554b8a48aba6e"
+          }
+        },
+        {
+          "client_id": "404784773736-lovbg7rm6rf8ncm67005piageol19leo.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.clive.orienteering",
+            "certificate_hash": "b8110ebae9374acdd242eb1c855eb2ebf117ef0c"
+          }
+        },
+        {
           "client_id": "404784773736-sgnpj7g6fgtftkf0j6km8ssqks4b3rh2.apps.googleusercontent.com",
           "client_type": 3
         }
