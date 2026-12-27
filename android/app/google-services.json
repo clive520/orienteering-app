@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "404784773736",
+    "project_id": "campus-puzzle-clive",
+    "storage_bucket": "campus-puzzle-clive.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:404784773736:android:677f048a68d16c934919dd",
+        "android_client_info": {
+          "package_name": "com.clive.orienteering"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "404784773736-sgnpj7g6fgtftkf0j6km8ssqks4b3rh2.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCicefGfhAmh7HDnTvnLMH5iTFxYuFsNXw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "404784773736-sgnpj7g6fgtftkf0j6km8ssqks4b3rh2.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
