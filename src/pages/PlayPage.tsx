@@ -46,6 +46,7 @@ import {
   calculateSpeedKmh,
   formatDistance,
   formatDuration,
+  getRouteSampleIntervalMs,
   getSpeedLimitKmh,
   haversineMeters,
   isWithinCheckinZone,
@@ -190,10 +191,36 @@ export function PlayPage() {
     };
   }, [activeRun?.id, keepScreenOn]);
 
-  // 每 60 秒記錄 1 個 GPS 軌跡點（暫存於記憶體＋localStorage，打卡／完賽時寫入 Firestore）
+  const tryAppendRoutePoint = (runId: string, pos: GeoPosition) => {
+    if (!map) return;
+    if (routePointsRef.current.length >= 1000) return;
+    if (pos.accuracy > 50) return;
+
+    const now = Date.now();
+    const intervalMs = getRouteSampleIntervalMs(map.speedLimitMode);
+    const lastPt = routePointsRef.current[routePointsRef.current.length - 1];
+    if (lastPt) {
+      if (now - lastPt.t < intervalMs) return;
+      const moved = haversineMeters(lastPt.lat, lastPt.lng, pos.lat, pos.lng);
+      if (moved < 5) return;
+    }
+
+    const pt: RoutePoint = { lat: pos.lat, lng: pos.lng, t: now };
+    routePointsRef.current = [...routePointsRef.current, pt];
+    try {
+      localStorage.setItem(
+        `orienteering_route_${runId}`,
+        JSON.stringify(routePointsRef.current)
+      );
+    } catch {
+      // ignore quota errors
+    }
+  };
+
+  // 依移動模式定時記錄 GPS 軌跡點（徒步 30s / 單車 15s / 不限速 10s，含省空間與防飄移過濾）
   useEffect(() => {
-    if (!activeRun) {
-      routePointsRef.current = [];
+    if (!activeRun || !map) {
+      if (!activeRun) routePointsRef.current = [];
       return;
     }
     const storageKey = `orienteering_route_${activeRun.id}`;
@@ -210,20 +237,16 @@ export function PlayPage() {
       }
     }
 
+    const intervalMs = getRouteSampleIntervalMs(map.speedLimitMode);
     const interval = setInterval(() => {
       const pos = userPosRef.current;
-      if (!pos) return;
-      const pt: RoutePoint = { lat: pos.lat, lng: pos.lng, t: Date.now() };
-      routePointsRef.current = [...routePointsRef.current, pt];
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(routePointsRef.current));
-      } catch {
-        // ignore quota errors
+      if (pos) {
+        tryAppendRoutePoint(activeRun.id, pos);
       }
-    }, 60000);
+    }, intervalMs);
 
     return () => clearInterval(interval);
-  }, [activeRun?.id]);
+  }, [activeRun?.id, map?.speedLimitMode]);
 
   // Android 原生 APK：挑戰期間啟用背景定位（鎖屏放口袋仍持續更新 GPS 與觸發通知）
   useEffect(() => {
@@ -315,20 +338,7 @@ export function PlayPage() {
     if (!map || !userPos) return;
 
     if (activeRun) {
-      const now = Date.now();
-      const lastPt = routePointsRef.current[routePointsRef.current.length - 1];
-      if (!lastPt || now - lastPt.t >= 60000) {
-        const pt: RoutePoint = { lat: userPos.lat, lng: userPos.lng, t: now };
-        routePointsRef.current = [...routePointsRef.current, pt];
-        try {
-          localStorage.setItem(
-            `orienteering_route_${activeRun.id}`,
-            JSON.stringify(routePointsRef.current)
-          );
-        } catch {
-          // ignore
-        }
-      }
+      tryAppendRoutePoint(activeRun.id, userPos);
     }
 
     if (!activeRun && !completedBannerRun) {

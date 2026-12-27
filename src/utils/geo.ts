@@ -59,6 +59,18 @@ export function getSpeedLimitKmh(mode: SpeedLimitMode): number {
   }
 }
 
+/** 依移動方式取得 GPS 軌跡點採樣間隔（毫秒）：徒步 30 秒 / 單車 15 秒 / 不限速 10 秒 */
+export function getRouteSampleIntervalMs(mode: SpeedLimitMode): number {
+  switch (mode) {
+    case 'walk':
+      return 30000;
+    case 'bike':
+      return 15000;
+    case 'unlimited':
+      return 10000;
+  }
+}
+
 export function formatDistance(meters: number): string {
   if (meters < 1000) {
     return `${Math.round(meters)} m`;
