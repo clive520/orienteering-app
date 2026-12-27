@@ -1,0 +1,8 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+/* 修正 Leaflet 地圖在 Tailwind v4 中的預設 z-index 層級 */
+.leaflet-container {
+  font-family: inherit;
+  z-index: 1;
+}

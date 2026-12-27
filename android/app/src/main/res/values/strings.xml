@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">定向越野挑戰賽</string>
+    <string name="title_activity_main">定向越野挑戰賽</string>
+    <string name="package_name">com.clive.orienteering</string>
+    <string name="custom_url_scheme">com.clive.orienteering</string>
+</resources>
